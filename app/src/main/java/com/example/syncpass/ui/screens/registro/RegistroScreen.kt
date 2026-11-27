@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -158,30 +160,22 @@ private val TipoParticipante.etiqueta: String
         TipoParticipante.ASISTENTE -> "Asistente"
     }
 
+
 @Composable
 private fun LogoTexto() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.primary,
-                RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(R.mipmap.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier.size(44.dp)
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            "SyncPass",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
+    val logo = if (isSystemInDarkTheme()) {
+        R.drawable.logo_horizontal_oscuro
+    } else {
+        R.drawable.logo_horizontal_claro
     }
-}
 
+    Image(
+        painter = painterResource(logo),
+        contentDescription = "SyncPass",
+        contentScale = ContentScale.Fit,
+        modifier = Modifier.fillMaxWidth().height(110.dp)
+    )
+}
 @Composable
 private fun TextoSelector(texto: String) {
     Text(

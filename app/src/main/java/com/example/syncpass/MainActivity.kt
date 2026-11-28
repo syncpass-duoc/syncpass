@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
 
     private val registroApi by lazy {
         Retrofit.Builder()
-            .baseUrl("http://10.0.2.2:8080/")
+            .baseUrl("http://127.0.0.1:8080/")
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(RegistroApi::class.java)

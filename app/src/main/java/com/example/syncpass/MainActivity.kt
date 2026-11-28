@@ -22,7 +22,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.room.Room
 import com.example.syncpass.data.local.SyncPassBdd
 import com.example.syncpass.data.local.insertarDatos
-import com.example.syncpass.data.local.entity.UsuarioEntity
+import com.example.syncpass.data.remote.dto.LoginRequest
+import com.example.syncpass.data.remote.dto.RegistroApi
 import com.example.syncpass.ui.components.BarraInferior
 import com.example.syncpass.ui.navigation.Routes
 import com.example.syncpass.ui.screens.escaner.EscanerScreen
@@ -31,12 +32,22 @@ import com.example.syncpass.ui.screens.login.LoginScreen
 import com.example.syncpass.ui.screens.registro.RegistroScreen
 import com.example.syncpass.ui.theme.SyncpassTheme
 import kotlinx.coroutines.launch
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 
 class MainActivity : ComponentActivity() {
     private val db by lazy {
         Room.databaseBuilder(applicationContext, SyncPassBdd::class.java, "syncpass.db")
             .addMigrations(SyncPassBdd.MIGRATION_1_2)
             .build()
+    }
+
+    private val registroApi by lazy {
+        Retrofit.Builder()
+            .baseUrl("http://127.0.0.1:8080/")
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(RegistroApi::class.java)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,10 +90,8 @@ class MainActivity : ComponentActivity() {
                             composable(Routes.LOGIN) {
                                 LoginScreen(
                                     onAutenticar = { nombre, contrasena, tipo ->
-                                        db.usuarioDao().buscarPorNombre(nombre).any { usuario ->
-                                            usuario.contrasena == contrasena &&
-                                                usuario.tipoUsuario == tipo
-                                        }
+                                        val respuesta = registroApi.iniciarSesion(LoginRequest(nombre, contrasena, tipo))
+                                        respuesta.isSuccessful && respuesta.body()?.rol == tipo
                                     },
                                     onLoginSuccess = {
                                         navController.navigate(Routes.HOME) {
@@ -95,18 +104,13 @@ class MainActivity : ComponentActivity() {
                             composable(Routes.REGISTRO) {
                                 RegistroScreen(
                                     onRegistrar = { nombre, contrasena, tipo ->
-                                        db.usuarioDao().insertar(
-                                            UsuarioEntity(
-                                                nombreUsuario = nombre,
-                                                contrasena = contrasena,
-                                                tipoUsuario = tipo
-                                            )
-                                        )
+                                        val respuesta = registroApi.registrar(LoginRequest(nombre, contrasena, tipo))
+                                        if (!respuesta.isSuccessful) {
+                                            throw IllegalStateException("No se pudo registrar: ${respuesta.code()}")
+                                        }
                                     },
                                     onRegistroSuccess = {
-                                        navController.navigate(Routes.HOME) {
-                                            popUpTo(Routes.LOGIN) { inclusive = true }
-                                        }
+                                        navController.popBackStack()
                                     },
                                     onVolverClick = { navController.popBackStack() }
                                 )

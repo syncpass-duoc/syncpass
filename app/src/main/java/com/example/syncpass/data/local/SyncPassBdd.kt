@@ -10,26 +10,29 @@ import com.example.syncpass.data.local.entity.EventoEntity
 import com.example.syncpass.data.local.entity.UsuarioEntity
 import java.time.LocalDate
 import java.time.ZoneId
+import com.example.syncpass.data.local.dao.AsistenciaDao
+import com.example.syncpass.data.local.entity.AsistenciaEntity
 
 @Database(
-    entities = [EventoEntity::class, UsuarioEntity::class],
-    version = 2,
+    entities = [EventoEntity::class, UsuarioEntity::class, AsistenciaEntity::class],
+    version = 3,
     exportSchema = false
 )
-
-abstract class SyncPassBdd: RoomDatabase() {
+abstract class SyncPassBdd : RoomDatabase() {
     abstract fun eventoDao(): EventoDao
     abstract fun usuarioDao(): UsuarioDao
+    abstract fun asistenciaDao(): AsistenciaDao
 
     companion object {
-        val MIGRATION_1_2 = object : Migration(1, 2) {
+        val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
-                    """CREATE TABLE IF NOT EXISTS `usuarios` (
+                    """CREATE TABLE IF NOT EXISTS `asistencias` (
                         `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                        `nombreUsuario` TEXT NOT NULL,
-                        `contrasena` TEXT NOT NULL,
-                        `tipoUsuario` TEXT NOT NULL
+                        `eventoId` INTEGER NOT NULL,
+                        `codigoQr` TEXT NOT NULL,
+                        `timestampMillis` INTEGER NOT NULL,
+                        `sincronizado` INTEGER NOT NULL
                     )""".trimIndent()
                 )
             }

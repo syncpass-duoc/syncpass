@@ -1,11 +1,11 @@
 package com.example.syncpass.ui.screens.login
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,11 +26,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,29 +44,24 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.syncpass.R
 import com.example.syncpass.domain.model.TipoParticipante
-
-
-private val opcionesLogin = listOf(
-    TipoParticipante.DOCENTE,
-    TipoParticipante.ESTUDIANTE,
-    TipoParticipante.ASISTENTE
-)
-
-private val TipoParticipante.etiqueta: String
-    get() = when (this) {
-        TipoParticipante.DOCENTE -> "Docente"
-        TipoParticipante.ESTUDIANTE -> "Estudiante"
-        TipoParticipante.ASISTENTE -> "Asistente"
-    }
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
-fun LoginScreen(onLoginSuccess: (TipoParticipante) -> Unit) {
+fun LoginScreen(
+    onAutenticar: suspend (String, String, TipoParticipante) -> Boolean,
+    onLoginSuccess: (TipoParticipante) -> Unit,
+    onRegistroClick: () -> Unit
+) {
 
     var nombreUsuario by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
     var tipoUsuario by remember { mutableStateOf(TipoParticipante.DOCENTE) }
     var error by remember { mutableStateOf<String?>(null) }
+    var verificando by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -106,37 +107,72 @@ fun LoginScreen(onLoginSuccess: (TipoParticipante) -> Unit) {
                 if (nombreUsuario.isBlank() || contrasena.isBlank()) {
                     error = "Completa usuario y contraseña"
                 } else {
-                    onLoginSuccess(tipoUsuario)
+                    verificando = true
+                    scope.launch {
+                        try {
+                            val valido = onAutenticar(
+                                nombreUsuario.trim(),
+                                contrasena,
+                                tipoUsuario
+                            )
+                            if (valido) {
+                                onLoginSuccess(tipoUsuario)
+                            } else {
+                                error = "Usuario, contraseña o tipo incorrecto"
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            error = "No se pudo iniciar sesión"
+                        } finally {
+                            verificando = false
+                        }
+                    }
                 }
             },
+            enabled = !verificando,
             modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(28.dp)
         ) {
             Text("Ingresar", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
+        TextButton(
+            onClick = onRegistroClick,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
+            Text("Si no tienes cuenta, Registrate aca")
+        }
     }
 
 }
 
+private val opcionesTipo = listOf(
+    TipoParticipante.DOCENTE,
+    TipoParticipante.ESTUDIANTE,
+    TipoParticipante.ASISTENTE
+)
+
+private val TipoParticipante.etiqueta: String
+    get() = when (this) {
+        TipoParticipante.DOCENTE -> "Docente"
+        TipoParticipante.ESTUDIANTE -> "Estudiante"
+        TipoParticipante.ASISTENTE -> "Asistente"
+    }
+
 @Composable
 private fun LogoTexto() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.primary,
-                RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            // texto que luego se debe reemplazar con el Logo
-            Text("SP", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            "SyncPass",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
+    val logo = if (isSystemInDarkTheme()) {
+        R.drawable.logo_horizontal_oscuro
+    } else {
+        R.drawable.logo_horizontal_claro
     }
+
+    Image(
+        painter = painterResource(logo),
+        contentDescription = "SyncPass",
+        contentScale = ContentScale.Fit,
+        modifier = Modifier.fillMaxWidth().height(110.dp)
+    )
 }
 
 @Composable
@@ -186,7 +222,7 @@ private fun TipoSelector(
     cambioSeleccion: (TipoParticipante) -> Unit
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        opcionesLogin.forEach { opcion ->
+        opcionesTipo.forEach { opcion ->
             val activo = opcion == seleccionado
             OutlinedButton(
                 onClick = { cambioSeleccion(opcion) },

@@ -4,10 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,12 +26,16 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun HomeScreen(eventos: List<EventoEntity>) {
+fun HomeScreen(eventos: List<EventoEntity>,
+               puedeCrearEvento: Boolean,
+               onCrearEvento: () -> Unit,
+               onEventoClick: (Int) -> Unit) {
     val zona = ZoneId.systemDefault()
     val hoy = LocalDate.now(zona)
 
     Column(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
@@ -39,6 +46,19 @@ fun HomeScreen(eventos: List<EventoEntity>) {
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
+
+        if (puedeCrearEvento) {
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onCrearEvento,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(24.dp)
+            ) {
+                Text("Crear evento", fontWeight = FontWeight.Bold)
+            }
+        }
 
         Spacer(Modifier.height(16.dp))
 
@@ -59,4 +79,3 @@ fun HomeScreen(eventos: List<EventoEntity>) {
         }
     }
 }
-

@@ -1,5 +1,6 @@
 package com.example.syncpass.ui.components
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -11,11 +12,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.DecodeHintType
 import com.google.zxing.ResultPoint
 import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
 import com.journeyapps.barcodescanner.DecoratedBarcodeView
 import com.journeyapps.barcodescanner.DefaultDecoderFactory
+import com.journeyapps.barcodescanner.camera.CameraSettings
 
 @Composable
 fun QrScannerView(
@@ -28,7 +31,18 @@ fun QrScannerView(
 
     val lector = remember(context) {
         DecoratedBarcodeView(context).apply {
-            setDecoderFactory(DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE)))
+            setDecoderFactory(
+                DefaultDecoderFactory(
+                    listOf(BarcodeFormat.QR_CODE),
+                    mapOf(DecodeHintType.TRY_HARDER to true),
+                    null,
+                    2
+                )
+            )
+            barcodeView.cameraSettings = CameraSettings().apply {
+                isAutoFocusEnabled = true
+                focusMode = CameraSettings.FocusMode.CONTINUOUS
+            }
             setStatusText("")
         }
     }
@@ -36,9 +50,17 @@ fun QrScannerView(
     AndroidView(factory = { lector }, modifier = modifier)
 
     DisposableEffect(lector, lifecycleOwner) {
-        lector.decodeSingle(object : BarcodeCallback {
+        var yaLeido = false
+
+        lector.decodeContinuous(object : BarcodeCallback {
             override fun barcodeResult(result: BarcodeResult) {
-                result.text?.let { callbackActual.value(it) }
+                val texto = result.text
+                if (!yaLeido && !texto.isNullOrBlank()) {
+                    yaLeido = true
+                    lector.pause()
+                    Log.d("QrScannerView", "QR leido: $texto")
+                    callbackActual.value(texto)
+                }
             }
 
             override fun possibleResultPoints(resultPoints: List<ResultPoint>) = Unit
@@ -46,7 +68,7 @@ fun QrScannerView(
 
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> lector.resume()
+                Lifecycle.Event.ON_RESUME -> if (!yaLeido) lector.resume()
                 Lifecycle.Event.ON_PAUSE -> lector.pause()
                 else -> Unit
             }

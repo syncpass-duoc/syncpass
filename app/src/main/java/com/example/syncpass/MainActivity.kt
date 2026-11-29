@@ -26,34 +26,40 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.room.Room
 import com.example.syncpass.data.local.SyncPassBdd
+import com.example.syncpass.data.local.entity.AsistenciaEntity
+import com.example.syncpass.data.local.entity.EventoEntity
 import com.example.syncpass.data.local.insertarDatos
 import com.example.syncpass.data.remote.dto.LoginRequest
 import com.example.syncpass.data.remote.dto.RegistroApi
+import com.example.syncpass.domain.model.TipoParticipante
 import com.example.syncpass.ui.components.BarraInferior
 import com.example.syncpass.ui.navigation.Routes
+import com.example.syncpass.ui.screens.detalle.DetalleScreen
 import com.example.syncpass.ui.screens.escaner.EscanerScreen
+import com.example.syncpass.ui.screens.escaner.QrEscaneadoScreen
+import com.example.syncpass.ui.screens.forms.FormEventoScreen
 import com.example.syncpass.ui.screens.home.HomeScreen
 import com.example.syncpass.ui.screens.login.LoginScreen
+import com.example.syncpass.ui.screens.pendientes.PendientesScreen
 import com.example.syncpass.ui.screens.registro.RegistroScreen
 import com.example.syncpass.ui.theme.SyncpassTheme
 import kotlinx.coroutines.launch
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import com.example.syncpass.domain.model.TipoParticipante
-import com.example.syncpass.ui.screens.forms.FormEventoScreen
-import com.example.syncpass.data.local.entity.EventoEntity
-import com.example.syncpass.ui.screens.detalle.DetalleScreen
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 class MainActivity : ComponentActivity() {
     private val db by lazy {
         Room.databaseBuilder(applicationContext, SyncPassBdd::class.java, "syncpass.db")
-            .addMigrations(SyncPassBdd.MIGRATION_1_2)
+            .addMigrations(SyncPassBdd.MIGRATION_1_2, SyncPassBdd.MIGRATION_2_3)
             .build()
     }
 
     private val registroApi by lazy {
         Retrofit.Builder()
-            .baseUrl("http://127.0.0.1:8080/")
+            .baseUrl("http://192.168.1.105:8080/")
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(RegistroApi::class.java)
@@ -68,10 +74,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val eventosFlow = remember { db.eventoDao().observarEventos() }
             val eventos by eventosFlow.collectAsState(initial = emptyList())
+            val asistenciasFlow = remember { db.asistenciaDao().observarAsistencias() }
+            val asistencias by asistenciasFlow.collectAsState(initial = emptyList())
             SyncpassTheme {
                 val navController = rememberNavController()
                 var tipoActual by remember { mutableStateOf<TipoParticipante?>(null) }
                 var eventoActualId by remember { mutableIntStateOf(0) }
+                var ultimoRegistro by remember { mutableStateOf<AsistenciaEntity?>(null) }
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val rutaActual = backStackEntry?.destination?.route
 
@@ -204,18 +213,57 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             composable(Routes.ESCANER) {
-                                EscanerScreen(
-                                    onQrLeido = { codigo ->
+                                if (eventoActualId == 0) {
+                                    Text(
+                                        "Primero elige un evento en Eventos y presiona «Tomar asistencia».",
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                } else {
+                                    EscanerScreen(
+                                        onQrLeido = { codigo ->
+                                            lifecycleScope.launch {
+                                                val registro = AsistenciaEntity(
+                                                    eventoId = eventoActualId,
+                                                    codigoQr = codigo,
+                                                    timestampMillis = System.currentTimeMillis()
+                                                )
+                                                db.asistenciaDao().insertar(registro)
+                                                ultimoRegistro = registro
+                                                navController.navigate(Routes.QR_ESCANEADO)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                            composable(Routes.QR_ESCANEADO) {
+                                val registro = ultimoRegistro
+                                if (registro != null) {
+                                    val hora = Instant.ofEpochMilli(registro.timestampMillis)
+                                        .atZone(ZoneId.systemDefault())
+                                        .format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+                                    val titulo = eventos.find { it.id == registro.eventoId }?.titulo
+                                        ?: "Evento"
+
+                                    QrEscaneadoScreen(
+                                        codigo = registro.codigoQr,
+                                        tituloEvento = titulo,
+                                        hora = hora,
+                                        onEscanearOtro = { navController.popBackStack() },
+                                        onVerPendientes = { navController.navigate(Routes.PENDIENTES) }
+                                    )
+                                }
+                            }
+                            composable(Routes.PENDIENTES) {
+                                PendientesScreen(
+                                    asistencias = asistencias,
+                                    onSincronizar = {
                                         Toast.makeText(
                                             this@MainActivity,
-                                            "QR leído: $codigo",
+                                            "Falta conectar con el servidor de Reportes",
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
                                 )
-                            }
-                            composable(Routes.PENDIENTES) {
-                                Text("Pendientes", modifier = Modifier.padding(16.dp))
                             }
                         }
                     }

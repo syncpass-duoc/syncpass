@@ -24,6 +24,18 @@ abstract class SyncPassBdd : RoomDatabase() {
     abstract fun asistenciaDao(): AsistenciaDao
 
     companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `usuarios` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `nombreUsuario` TEXT NOT NULL,
+                `contrasena` TEXT NOT NULL,
+                `tipoUsuario` TEXT NOT NULL
+            )""".trimIndent()
+                )
+            }
+        }
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -41,7 +53,7 @@ abstract class SyncPassBdd : RoomDatabase() {
 }
 
 suspend fun insertarDatos(dao: EventoDao) {
-    if (dao.contar() > 0 ) return
+    if (dao.contar() > 0) return
 
     val zona = ZoneId.systemDefault()
     val hoy = LocalDate.now()

@@ -28,3 +28,47 @@ Al Proyecto al le faltan pantallas para estar al 100% terminado.
 3. Inicia un emulador o conecta un dispositivo con Android 8.0 o superior.
 4. Selecciona la configuracion 'app' y pulsa **run**
 5. Registra un usuario para iniciar sesion y prueba las funcionalidades disponibles!
+
+## Registro y login durante el desarrollo
+
+Inicia `registro-service` en el PC que atenderá las solicitudes. El servicio
+debe arrancar correctamente y tener acceso a la base de datos PostgreSQL
+configurada en `registro-service/src/main/resources/application.properties`.
+
+La URL de la API se lee desde `registroBaseUrl` en `local.properties` al
+compilar. Ese archivo es local a cada PC y no se sube a Git. Si no se define,
+la app usa `http://10.0.2.2:8080/`, que sirve para el emulador de Android
+Studio cuando el servicio corre en el mismo PC.
+
+Para probar en un teléfono físico por Wi-Fi:
+
+1. Conecta el teléfono y el PC que ejecuta el servicio a la misma red.
+2. Averigua la IP local del PC (por ejemplo, `192.168.1.50`).
+3. Agrega a `syncpass/local.properties` la línea
+   `registroBaseUrl=http://192.168.1.50:8080/`, reemplazando la IP del ejemplo.
+4. Vuelve a compilar e instalar la app en el teléfono. Permite el puerto 8080
+   en el firewall del PC si está bloqueado.
+
+Cada integrante puede usar su propia IP en su `local.properties`. Para que
+ambos teléfonos funcionen desde redes distintas sin depender de un PC local,
+el microservicio necesita una dirección pública y la app debe usar esa URL.
+
+Si el teléfono está conectado por USB para depuración, otra opción es ejecutar
+`adb reverse tcp:8080 tcp:8080` y configurar
+`registroBaseUrl=http://127.0.0.1:8080/`. La redirección se debe repetir al
+reconectar el dispositivo. Esto también permite probar una compilación antigua
+que ya tenga `127.0.0.1` fijo.
+
+Para comprobar el servicio desde el PC, ejecuta:
+
+```sh
+curl -i -X POST http://localhost:8080/api/autenticacion/registro \
+  -H 'Content-Type: application/json' \
+  -d '{"nombreUsuario":"prueba","contrasena":"prueba123","rol":"ESTUDIANTE"}'
+```
+
+Una respuesta HTTP indica que el servicio es accesible; `201` significa que
+se creó el usuario. Si se repite la solicitud, el usuario ya existente puede
+producir un error. También se puede abrir `http://IP_DEL_PC:8080/` desde el
+navegador del teléfono para comprobar la conexión: incluso un `403` o `404`
+indica que se alcanzó el servidor.

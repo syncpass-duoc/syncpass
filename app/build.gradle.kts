@@ -83,6 +83,10 @@ dependencies {
     // Cámara y lectura de códigos QR
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
+    // Mapa
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

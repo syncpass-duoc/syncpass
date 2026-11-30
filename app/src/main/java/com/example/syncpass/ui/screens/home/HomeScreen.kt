@@ -28,13 +28,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun HomeScreen(eventos: List<EventoEntity>,
-               puedeCrearEvento: Boolean,
-               onCrearEvento: () -> Unit,
-               onEventoClick: (Int) -> Unit,
-               cargandoEventos: Boolean,
-               errorEventos: String?,
-               onReintentar: () -> Unit) {
+fun HomeScreen(
+    eventos: List<EventoEntity>,
+    puedeCrearEvento: Boolean,
+    onCrearEvento: () -> Unit,
+    onEventoClick: (Int) -> Unit,
+    cargandoEventos: Boolean,
+    errorEventos: String?,
+    onReintentar: () -> Unit
+) {
     val zona = ZoneId.systemDefault()
     val hoy = LocalDate.now(zona)
 

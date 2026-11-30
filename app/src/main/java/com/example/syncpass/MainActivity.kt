@@ -9,11 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,28 +27,34 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.room.Room
 import com.example.syncpass.data.local.SyncPassBdd
-import com.example.syncpass.data.local.insertarDatos
+import com.example.syncpass.data.local.entity.EventoEntity
+import com.example.syncpass.data.remote.dto.ActividadesApi
+import com.example.syncpass.data.remote.dto.EventoRequest
 import com.example.syncpass.data.remote.dto.LoginRequest
 import com.example.syncpass.data.remote.dto.RegistroApi
+import com.example.syncpass.domain.model.TipoParticipante
 import com.example.syncpass.ui.components.BarraInferior
 import com.example.syncpass.ui.navigation.Routes
+import com.example.syncpass.ui.screens.detalle.DetalleScreen
 import com.example.syncpass.ui.screens.escaner.EscanerScreen
+import com.example.syncpass.ui.screens.forms.FormEventoScreen
 import com.example.syncpass.ui.screens.home.HomeScreen
 import com.example.syncpass.ui.screens.login.LoginScreen
 import com.example.syncpass.ui.screens.registro.RegistroScreen
 import com.example.syncpass.ui.theme.SyncpassTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import com.example.syncpass.domain.model.TipoParticipante
-import com.example.syncpass.ui.screens.forms.FormEventoScreen
-import com.example.syncpass.data.local.entity.EventoEntity
-import com.example.syncpass.ui.screens.detalle.DetalleScreen
 
 class MainActivity : ComponentActivity() {
     private val db by lazy {
         Room.databaseBuilder(applicationContext, SyncPassBdd::class.java, "syncpass.db")
-            .addMigrations(SyncPassBdd.MIGRATION_1_2)
+            .addMigrations(
+                SyncPassBdd.MIGRATION_1_2,
+                SyncPassBdd.MIGRATION_2_3,
+                SyncPassBdd.MIGRATION_3_4
+            )
             .build()
     }
 
@@ -59,21 +66,58 @@ class MainActivity : ComponentActivity() {
             .create(RegistroApi::class.java)
     }
 
+    private val actividadesApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(getString(R.string.actividades_base_url))
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(ActividadesApi::class.java)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         lifecycleScope.launch {
-            insertarDatos(db.eventoDao())
+            db.eventoDao().contar()
         }
         setContent {
-            val eventosFlow = remember { db.eventoDao().observarEventos() }
-            val eventos by eventosFlow.collectAsState(initial = emptyList())
+            var eventos by remember { mutableStateOf<List<EventoEntity>>(emptyList()) }
+            var errorEventos by remember { mutableStateOf<String?>(null) }
+            var cargandoEventos by remember { mutableStateOf(false) }
+            val scope = rememberCoroutineScope()
+
+            suspend fun actualizarEventos() {
+                cargandoEventos = true
+                errorEventos = null
+                try {
+                    val respuesta = actividadesApi.listarEventos()
+                    if (!respuesta.isSuccessful) {
+                        throw IllegalStateException("HTTP ${respuesta.code()}")
+                    }
+                    eventos = (respuesta.body()
+                        ?: throw IllegalStateException("Respuesta vacía"))
+                        .map { it.toEntity() }
+                        .sortedBy { it.fechaHoraMillis }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    errorEventos = "No se pudieron cargar los eventos. Revisa la conexión con Actividades."
+                } finally {
+                    cargandoEventos = false
+                }
+            }
+
             SyncpassTheme {
                 val navController = rememberNavController()
                 var tipoActual by remember { mutableStateOf<TipoParticipante?>(null) }
+                var usuarioActualId by remember { mutableStateOf<Long?>(null) }
                 var eventoActualId by remember { mutableIntStateOf(0) }
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val rutaActual = backStackEntry?.destination?.route
+
+                LaunchedEffect(usuarioActualId) {
+                    if (usuarioActualId != null) actualizarEventos()
+                }
 
                 Scaffold(
                     bottomBar = {
@@ -108,10 +152,11 @@ class MainActivity : ComponentActivity() {
                                                 tipo
                                             )
                                         )
-                                        val autenticado =
-                                            respuesta.isSuccessful && respuesta.body()?.rol == tipo
-                                        if (autenticado) {
-                                            tipoActual = respuesta.body()?.rol ?: tipo
+                                        val usuario = respuesta.body()
+                                        val autenticado = respuesta.isSuccessful && usuario?.rol == tipo
+                                        if (autenticado && usuario != null) {
+                                            tipoActual = usuario.rol
+                                            usuarioActualId = usuario.id
                                         }
                                         autenticado
                                     },
@@ -149,7 +194,10 @@ class MainActivity : ComponentActivity() {
                                     eventos = eventos,
                                     puedeCrearEvento = tipoActual == TipoParticipante.DOCENTE,
                                     onCrearEvento = { navController.navigate(Routes.CREAR_EVENTO) },
-                                    onEventoClick = { id -> navController.navigate(Routes.detalle(id)) }
+                                    onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
+                                    cargandoEventos = cargandoEventos,
+                                    errorEventos = errorEventos,
+                                    onReintentar = { scope.launch { actualizarEventos() } }
                                 )
                             }
                             composable(
@@ -173,26 +221,36 @@ class MainActivity : ComponentActivity() {
                                 if (tipoActual == TipoParticipante.DOCENTE) {
                                     FormEventoScreen(
                                         onGuardar = { titulo, lugar, fechaHoraMillis, maxCupos ->
-                                            lifecycleScope.launch {
-                                                val nuevoId =
-                                                    (eventos.maxOfOrNull { it.id } ?: 0) + 1
-                                                db.eventoDao().guardar(
-                                                    EventoEntity(
-                                                        id = nuevoId,
-                                                        titulo = titulo,
-                                                        lugar = lugar,
-                                                        fechaHoraMillis = fechaHoraMillis,
-                                                        cantInscritos = 0,
-                                                        maxCupos = maxCupos
-                                                    )
+                                            val usuarioId = usuarioActualId
+                                                ?: throw IllegalStateException("Inicia sesión nuevamente")
+                                            val respuesta = actividadesApi.crearEvento(
+                                                EventoRequest(
+                                                    creadoPorUsuarioId = usuarioId,
+                                                    titulo = titulo,
+                                                    lugar = lugar,
+                                                    fechaHoraMillis = fechaHoraMillis,
+                                                    maxCupos = maxCupos
                                                 )
-                                                Toast.makeText(
-                                                    this@MainActivity,
-                                                    "Evento creado",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                                navController.popBackStack()
+                                            )
+                                            if (!respuesta.isSuccessful) {
+                                                val mensaje = when (respuesta.code()) {
+                                                    400 -> "Revisa los datos del evento"
+                                                    403 -> "El usuario no tiene permiso para crear eventos"
+                                                    else -> "No se pudo crear el evento: HTTP ${respuesta.code()}"
+                                                }
+                                                throw IllegalStateException(mensaje)
                                             }
+                                            val creado = respuesta.body()?.toEntity()
+                                                ?: throw IllegalStateException("Respuesta vacía al crear el evento")
+                                            eventos = (eventos + creado)
+                                                .distinctBy { it.id }
+                                                .sortedBy { it.fechaHoraMillis }
+                                            Toast.makeText(
+                                                this@MainActivity,
+                                                "Evento creado",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            navController.popBackStack()
                                         },
                                         onVolver = { navController.popBackStack() }
                                     )

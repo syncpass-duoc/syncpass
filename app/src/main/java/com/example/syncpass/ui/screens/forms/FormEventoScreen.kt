@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -35,10 +36,12 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 fun FormEventoScreen(
-    onGuardar: (titulo: String, lugar: String, fechaHoraMillis: Long, maxCupos: Int) -> Unit,
+    onGuardar: suspend (titulo: String, lugar: String, fechaHoraMillis: Long, maxCupos: Int) -> Unit,
     onVolver: () -> Unit
 ) {
     var titulo by remember { mutableStateOf("") }
@@ -47,6 +50,8 @@ fun FormEventoScreen(
     var hora by remember { mutableStateOf("") }
     var cupos by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var guardando by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -116,15 +121,30 @@ fun FormEventoScreen(
                     cuposNumero == null || cuposNumero <= 0 -> error =
                         "Los cupos deben ser un número mayor a 0"
 
-                    else -> onGuardar(titulo.trim(), lugar.trim(), fechaHoraMillis, cuposNumero)
+                    guardando -> Unit
+                    else -> {
+                        guardando = true
+                        scope.launch {
+                            try {
+                                onGuardar(titulo.trim(), lugar.trim(), fechaHoraMillis, cuposNumero)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                error = e.message ?: "No se pudo crear el evento"
+                            } finally {
+                                guardando = false
+                            }
+                        }
+                    }
                 }
             },
+            enabled = !guardando,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
             shape = RoundedCornerShape(28.dp)
         ) {
-            Text("Guardar evento", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(if (guardando) "Guardando..." else "Guardar evento", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
 }

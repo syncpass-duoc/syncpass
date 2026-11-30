@@ -11,11 +11,18 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 val registroBaseUrl = localProperties.getProperty("registroBaseUrl", "http://10.0.2.2:8080/")
+val actividadesBaseUrl = localProperties.getProperty("actividadesBaseUrl", "http://10.0.2.2:8081/")
 require(registroBaseUrl.startsWith("http://") || registroBaseUrl.startsWith("https://")) {
     "registroBaseUrl debe comenzar con http:// o https://"
 }
 require(registroBaseUrl.endsWith("/")) {
     "registroBaseUrl debe terminar con /"
+}
+require(actividadesBaseUrl.startsWith("http://") || actividadesBaseUrl.startsWith("https://")) {
+    "actividadesBaseUrl debe comenzar con http:// o https://"
+}
+require(actividadesBaseUrl.endsWith("/")) {
+    "actividadesBaseUrl debe terminar con /"
 }
 
 android {
@@ -35,6 +42,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "registro_base_url", registroBaseUrl)
+        resValue("string", "actividades_base_url", actividadesBaseUrl)
     }
 
     buildTypes {
@@ -50,6 +58,7 @@ android {
     }
     buildFeatures {
         compose = true
+        resValues = true
     }
 }
 

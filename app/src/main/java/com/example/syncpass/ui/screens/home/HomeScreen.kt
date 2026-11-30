@@ -1,6 +1,8 @@
 package com.example.syncpass.ui.screens.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,10 +28,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun HomeScreen(eventos: List<EventoEntity>,
-               puedeCrearEvento: Boolean,
-               onCrearEvento: () -> Unit,
-               onEventoClick: (Int) -> Unit) {
+fun HomeScreen(
+    eventos: List<EventoEntity>,
+    puedeCrearEvento: Boolean,
+    onCrearEvento: () -> Unit,
+    onEventoClick: (Int) -> Unit
+) {
     val zona = ZoneId.systemDefault()
     val hoy = LocalDate.now(zona)
 
@@ -65,15 +69,21 @@ fun HomeScreen(eventos: List<EventoEntity>,
         eventos.forEach { evento ->
             val fechaHora = Instant.ofEpochMilli(evento.fechaHoraMillis).atZone(zona)
 
-            EventoCard(
-                titulo = evento.titulo,
-                lugar = evento.lugar,
-                fecha = fechaHora.format(DateTimeFormatter.ofPattern("dd/MM")),
-                hora = fechaHora.format(DateTimeFormatter.ofPattern("HH:mm")),
-                cantInscritos = evento.cantInscritos,
-                maxCupos = evento.maxCupos,
-                esHoy = fechaHora.toLocalDate() == hoy
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onEventoClick(evento.id) }
+            ) {
+                EventoCard(
+                    titulo = evento.titulo,
+                    lugar = evento.lugar,
+                    fecha = fechaHora.format(DateTimeFormatter.ofPattern("dd/MM")),
+                    hora = fechaHora.format(DateTimeFormatter.ofPattern("HH:mm")),
+                    cantInscritos = evento.cantInscritos,
+                    maxCupos = evento.maxCupos,
+                    esHoy = fechaHora.toLocalDate() == hoy
+                )
+            }
 
             Spacer(Modifier.height(16.dp))
         }

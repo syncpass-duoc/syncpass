@@ -3,8 +3,8 @@ package com.example.syncpass.ui.screens.registro
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -72,7 +69,9 @@ fun RegistroScreen(
             .padding(24.dp)
             .imePadding()
     ) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column(Modifier
+            .weight(1f)
+            .verticalScroll(rememberScrollState())) {
             LogoTexto()
             Spacer(Modifier.height(24.dp))
 
@@ -116,7 +115,9 @@ fun RegistroScreen(
         Button(
             onClick = {
                 when {
-                    nombreUsuario.isBlank() || contrasena.isBlank() -> error = "Completa usuario y contraseña"
+                    nombreUsuario.isBlank() || contrasena.isBlank() -> error =
+                        "Completa usuario y contraseña"
+
                     contrasena != confirmarContrasena -> error = "Las contraseñas no coinciden"
                     else -> {
                         guardando = true
@@ -136,12 +137,17 @@ fun RegistroScreen(
                 }
             },
             enabled = !guardando,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
             shape = RoundedCornerShape(28.dp)
         ) {
             Text("Registrarse", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
-        TextButton(onClick = onVolverClick, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(
+            onClick = onVolverClick,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
             Text("Volver a iniciar sesion")
         }
     }
@@ -173,9 +179,12 @@ private fun LogoTexto() {
         painter = painterResource(logo),
         contentDescription = "SyncPass",
         contentScale = ContentScale.Fit,
-        modifier = Modifier.fillMaxWidth().height(110.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(110.dp)
     )
 }
+
 @Composable
 private fun TextoSelector(texto: String) {
     Text(
@@ -227,7 +236,9 @@ private fun TipoSelector(
             val activo = opcion == seleccionado
             OutlinedButton(
                 onClick = { cambioSeleccion(opcion) },
-                modifier = Modifier.weight(1f).height(48.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp),
                 shape = RoundedCornerShape(50),
                 contentPadding = PaddingValues(horizontal = 8.dp),
                 border = BorderStroke(

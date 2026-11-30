@@ -9,7 +9,9 @@
 
 SyncPass es una aplicacion Android para consultar eventos, crear eventos y tomar asistencia mediante la lectura de codigos QR, pensada para optimizar la toma de asistencia y tener un mejor feedback de eventos como cursos en unidades vecinales, etc.
 
-Esta desarrollada en Kotlin con Jetpack Compose y guarda los usuarios y eventos localmente con Room.
+Esta desarrollada en Kotlin con Jetpack Compose. Registro y login usan
+`registro-service`, mientras que la consulta y creación de eventos usan
+`actividades-service`.
 
 ## Funcionalidades Implementadas
 
@@ -72,3 +74,26 @@ se creó el usuario. Si se repite la solicitud, el usuario ya existente puede
 producir un error. También se puede abrir `http://IP_DEL_PC:8080/` desde el
 navegador del teléfono para comprobar la conexión: incluso un `403` o `404`
 indica que se alcanzó el servidor.
+
+## Eventos desde actividades-service
+
+Inicia `actividades-service` con acceso a la misma base de datos que usa
+`registro-service`. El servicio escucha en el puerto 8081 y la app consulta
+`GET /api/eventos` al iniciar sesión. Al crear un evento, envía
+`POST /api/eventos` con el ID del docente autenticado.
+
+La URL se configura en `syncpass/local.properties`:
+
+```properties
+actividadesBaseUrl=http://192.168.1.50:8081/
+```
+
+Reemplaza la IP por la del PC que ejecuta el servicio. Si no se configura,
+la app usa `http://10.0.2.2:8081/` para el emulador. Para un teléfono
+conectado por USB también puedes ejecutar `adb reverse tcp:8081 tcp:8081` y
+usar `actividadesBaseUrl=http://127.0.0.1:8081/`. La URL debe terminar en `/`.
+
+La lista de Eventos muestra únicamente los datos del servicio. Si la consulta
+falla, permite reintentar. Los eventos nuevos se crean en el servidor; una
+respuesta fallida no crea un evento local. Al actualizar la app, se borran una
+sola vez los eventos antiguos guardados en Room.

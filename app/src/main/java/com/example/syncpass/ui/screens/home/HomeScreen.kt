@@ -2,7 +2,6 @@ package com.example.syncpass.ui.screens.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -32,7 +32,10 @@ fun HomeScreen(
     eventos: List<EventoEntity>,
     puedeCrearEvento: Boolean,
     onCrearEvento: () -> Unit,
-    onEventoClick: (Int) -> Unit
+    onEventoClick: (Int) -> Unit,
+    cargandoEventos: Boolean,
+    errorEventos: String?,
+    onReintentar: () -> Unit
 ) {
     val zona = ZoneId.systemDefault()
     val hoy = LocalDate.now(zona)
@@ -66,24 +69,34 @@ fun HomeScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        if (cargandoEventos) {
+            Text("Cargando eventos...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+        }
+
+        errorEventos?.let { mensaje ->
+            Text(mensaje, color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = onReintentar, enabled = !cargandoEventos) { Text("Reintentar") }
+            Spacer(Modifier.height(12.dp))
+        }
+
+        if (!cargandoEventos && eventos.isEmpty() && errorEventos == null) {
+            Text("Aún no hay eventos")
+        }
+
         eventos.forEach { evento ->
             val fechaHora = Instant.ofEpochMilli(evento.fechaHoraMillis).atZone(zona)
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onEventoClick(evento.id) }
-            ) {
-                EventoCard(
-                    titulo = evento.titulo,
-                    lugar = evento.lugar,
-                    fecha = fechaHora.format(DateTimeFormatter.ofPattern("dd/MM")),
-                    hora = fechaHora.format(DateTimeFormatter.ofPattern("HH:mm")),
-                    cantInscritos = evento.cantInscritos,
-                    maxCupos = evento.maxCupos,
-                    esHoy = fechaHora.toLocalDate() == hoy
-                )
-            }
+            EventoCard(
+                titulo = evento.titulo,
+                lugar = evento.lugar,
+                fecha = fechaHora.format(DateTimeFormatter.ofPattern("dd/MM")),
+                hora = fechaHora.format(DateTimeFormatter.ofPattern("HH:mm")),
+                cantInscritos = evento.cantInscritos,
+                maxCupos = evento.maxCupos,
+                esHoy = fechaHora.toLocalDate() == hoy,
+                modifier = Modifier.clickable { onEventoClick(evento.id) }
+            )
 
             Spacer(Modifier.height(16.dp))
         }

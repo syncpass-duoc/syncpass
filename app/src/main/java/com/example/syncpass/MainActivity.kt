@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
 
     private val registroApi by lazy {
         Retrofit.Builder()
-            .baseUrl("http://192.168.1.105:8080/")
+            .baseUrl(getString(R.string.registro_base_url))
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(RegistroApi::class.java)

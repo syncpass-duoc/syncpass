@@ -11,10 +11,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 @Composable
-fun ChipEstado(texto: String, fondo: Color, modifier: Modifier = Modifier) {
+fun ChipEstado(
+    texto: String,
+    fondo: Color,
+    contenido: Color,
+    modifier: Modifier = Modifier
+) {
     Text(
         text = texto,
-        color = Color(0xFF1E293B),
+        color = contenido,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = modifier
@@ -22,7 +27,7 @@ fun ChipEstado(texto: String, fondo: Color, modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp, vertical = 8.dp)
     )
 }
-
+/*
 @Composable
 fun ChipConexion(sinConexion: Boolean, pendientes: Int, modifier: Modifier = Modifier) {
     if (sinConexion) {
@@ -30,4 +35,5 @@ fun ChipConexion(sinConexion: Boolean, pendientes: Int, modifier: Modifier = Mod
     } else {
         ChipEstado("En linea todo sincronizado", Color(0xFF86EFAC), modifier)
     }
-}
+
+ */

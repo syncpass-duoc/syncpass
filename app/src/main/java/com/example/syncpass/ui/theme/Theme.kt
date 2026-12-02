@@ -12,8 +12,17 @@ private val TemaClaro = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = Color(0xFFDDE1FF),
     onPrimaryContainer = Color(0xFF0A1470),
+
+    secondaryContainer = Color(0xFFE8EAFA),
+    onSecondaryContainer = Color(0xFF26316F),
     tertiary = Color(0xFFE8604C),
+
     background = Color(0xFFF7F8FC),
+    onBackground = Color(0xFF181B25),
+    surface = Color.White,
+    onSurface = Color(0xFF181B25),
+    onSurfaceVariant = Color(0xFF4D5565),
+    outline = Color(0xFF747C8D)
 )
 
 private val TemaOscuro = darkColorScheme(
@@ -21,8 +30,17 @@ private val TemaOscuro = darkColorScheme(
     onPrimary = Color(0xFF1A2280),
     primaryContainer = Color(0xFF2F3CB0),
     onPrimaryContainer = Color(0xFFDDE1FF),
+
+    secondaryContainer = Color(0xFF343D70),
+    onSecondaryContainer = Color(0xFFE2E5FF),
     tertiary = Color(0xFFFFB4A6),
+
     background = Color(0xFF12141C),
+    onBackground = Color(0xFFECECF5),
+    surface = Color(0xFF1D202B),
+    onSurface = Color(0xFFECECF5),
+    onSurfaceVariant = Color(0xFFE2E5FF),
+    outline = Color(0xFF9198AA)
 )
 @Composable
 fun SyncpassTheme(content: @Composable () -> Unit) {

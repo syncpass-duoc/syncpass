@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,8 @@ fun BarraInferior(
     rutaActual: String?,
     onNavegar: (String) -> Unit
 ) {
+    val colores = MaterialTheme.colorScheme
+
     Row(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding()
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -53,7 +56,7 @@ fun BarraInferior(
 
             Box(
                 modifier = Modifier.weight(1f).height(44.dp)
-                    .background( if (opcSeleccionada) Color(0xFF86EFAC) else Color.Transparent, RoundedCornerShape(10.dp))
+                    .background( if (opcSeleccionada) colores.primaryContainer else Color.Transparent, RoundedCornerShape(10.dp))
                     .selectable(
                         selected = opcSeleccionada,
                         role = Role.Tab,
@@ -64,7 +67,7 @@ fun BarraInferior(
                 Icon(
                     imageVector = opcion.icono,
                     contentDescription = opcion.nombre,
-                    tint = Color(0xFF1E293B)
+                    tint = if (opcSeleccionada) colores.onPrimaryContainer else colores.onSurfaceVariant
                 )
             }
         }

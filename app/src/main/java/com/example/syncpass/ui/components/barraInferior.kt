@@ -31,18 +31,20 @@ private data class Opcion (
     val icono: ImageVector
 )
 
-private val opciones = listOf(
-    Opcion(Routes.HOME, "Home/Eventos", Icons.Filled.Event),
-    Opcion(Routes.ESCANER, "Escaner", Icons.Filled.QrCodeScanner),
-    Opcion(Routes.PENDIENTES, "Pendientes", Icons.Filled.Schedule)
-)
-
 @Composable
 fun BarraInferior(
     rutaActual: String?,
+    eventoSeleccionado: Boolean,
     onNavegar: (String) -> Unit
 ) {
     val colores = MaterialTheme.colorScheme
+    val opciones = buildList {
+        add(Opcion(Routes.HOME_ESTUDIANTE, "Eventos", Icons.Filled.Event))
+        if (eventoSeleccionado) {
+            add(Opcion(Routes.ESCANER, "Escáner", Icons.Filled.QrCodeScanner))
+        }
+        add(Opcion(Routes.PENDIENTES, "Pendientes", Icons.Filled.Schedule))
+    }
 
     Row(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding()

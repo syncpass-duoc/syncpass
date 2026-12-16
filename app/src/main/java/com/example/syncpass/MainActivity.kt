@@ -131,16 +131,18 @@ class MainActivity : ComponentActivity() {
 
                 Scaffold(
                     bottomBar = {
-                        if (rutaActual == Routes.HOME ||
+                        if (tipoActual == TipoParticipante.ESTUDIANTE &&
+                            (rutaActual == Routes.HOME_ESTUDIANTE ||
                             rutaActual == Routes.ESCANER ||
-                            rutaActual == Routes.PENDIENTES
+                            rutaActual == Routes.PENDIENTES)
                         ) {
                             BarraInferior(
                                 rutaActual = rutaActual,
+                                eventoSeleccionado = eventoActualId != 0,
                                 onNavegar = { ruta ->
                                     if (ruta != rutaActual) {
                                         navController.navigate(ruta) {
-                                            popUpTo(Routes.HOME) { saveState = true }
+                                            popUpTo(Routes.HOME_ESTUDIANTE) { saveState = true }
                                             launchSingleTop = true
                                             restoreState = true
                                         }
@@ -170,8 +172,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                         autenticado
                                     },
-                                    onLoginSuccess = {
-                                        navController.navigate(Routes.HOME) {
+                                    onLoginSuccess = { rol ->
+                                        navController.navigate(Routes.inicioPara(rol)) {
                                             popUpTo(Routes.LOGIN) { inclusive = true }
                                         }
                                     },
@@ -191,7 +193,6 @@ class MainActivity : ComponentActivity() {
                                         if (!respuesta.isSuccessful) {
                                             throw IllegalStateException("No se pudo registrar: ${respuesta.code()}")
                                         }
-                                        tipoActual = respuesta.body()?.rol ?: tipo
                                     },
                                     onRegistroSuccess = {
                                         navController.popBackStack()
@@ -200,15 +201,46 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             composable(Routes.HOME) {
-                                HomeScreen(
-                                    eventos = eventos,
-                                    puedeCrearEvento = tipoActual == TipoParticipante.DOCENTE,
-                                    onCrearEvento = { navController.navigate(Routes.CREAR_EVENTO) },
-                                    onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
-                                    cargandoEventos = cargandoEventos,
-                                    errorEventos = errorEventos,
-                                    onReintentar = { scope.launch { actualizarEventos() } }
-                                )
+                                if (tipoActual == TipoParticipante.DOCENTE) {
+                                    HomeScreen(
+                                        titulo = "Panel docente",
+                                        eventos = eventos,
+                                        puedeCrearEvento = true,
+                                        onCrearEvento = { navController.navigate(Routes.CREAR_EVENTO) },
+                                        onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
+                                        cargandoEventos = cargandoEventos,
+                                        errorEventos = errorEventos,
+                                        onReintentar = { scope.launch { actualizarEventos() } }
+                                    )
+                                }
+                            }
+                            composable(Routes.HOME_ESTUDIANTE) {
+                                if (tipoActual == TipoParticipante.ESTUDIANTE) {
+                                    HomeScreen(
+                                        titulo = "Eventos para estudiantes",
+                                        eventos = eventos,
+                                        puedeCrearEvento = false,
+                                        onCrearEvento = {},
+                                        onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
+                                        cargandoEventos = cargandoEventos,
+                                        errorEventos = errorEventos,
+                                        onReintentar = { scope.launch { actualizarEventos() } }
+                                    )
+                                }
+                            }
+                            composable(Routes.HOME_ASISTENTE) {
+                                if (tipoActual == TipoParticipante.ASISTENTE) {
+                                    HomeScreen(
+                                        titulo = "Eventos disponibles",
+                                        eventos = eventos,
+                                        puedeCrearEvento = false,
+                                        onCrearEvento = {},
+                                        onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
+                                        cargandoEventos = cargandoEventos,
+                                        errorEventos = errorEventos,
+                                        onReintentar = { scope.launch { actualizarEventos() } }
+                                    )
+                                }
                             }
                             composable(
                                 route = Routes.DETALLE,
@@ -219,6 +251,7 @@ class MainActivity : ComponentActivity() {
                                 if (evento != null) {
                                     DetalleScreen(
                                         evento = evento,
+                                        puedeTomarAsistencia = tipoActual == TipoParticipante.ESTUDIANTE,
                                         onVolver = { navController.popBackStack() },
                                         onTomarAsistencia = {
                                             eventoActualId = evento.id
@@ -272,7 +305,12 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             composable(Routes.ESCANER) {
-                                if (eventoActualId == 0) {
+                                if (tipoActual != TipoParticipante.ESTUDIANTE) {
+                                    Text(
+                                        "Solo los estudiantes pueden usar el escáner",
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                } else if (eventoActualId == 0) {
                                     Text(
                                         "Primero elige un evento en Eventos y presiona «Tomar asistencia».",
                                         modifier = Modifier.padding(16.dp)
@@ -296,7 +334,7 @@ class MainActivity : ComponentActivity() {
                             }
                             composable(Routes.QR_ESCANEADO) {
                                 val registro = ultimoRegistro
-                                if (registro != null) {
+                                if (tipoActual == TipoParticipante.ESTUDIANTE && registro != null) {
                                     val hora = Instant.ofEpochMilli(registro.timestampMillis)
                                         .atZone(ZoneId.systemDefault())
                                         .format(DateTimeFormatter.ofPattern("HH:mm:ss"))
@@ -313,16 +351,18 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             composable(Routes.PENDIENTES) {
-                                PendientesScreen(
-                                    asistencias = asistencias,
-                                    onSincronizar = {
-                                        Toast.makeText(
-                                            this@MainActivity,
-                                            "Falta conectar con el servidor de Reportes",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                )
+                                if (tipoActual == TipoParticipante.ESTUDIANTE) {
+                                    PendientesScreen(
+                                        asistencias = asistencias,
+                                        onSincronizar = {
+                                            Toast.makeText(
+                                                this@MainActivity,
+                                                "Falta conectar con el servidor de Reportes",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

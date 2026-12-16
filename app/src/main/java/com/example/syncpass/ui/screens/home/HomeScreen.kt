@@ -29,6 +29,7 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun HomeScreen(
+    titulo: String,
     eventos: List<EventoEntity>,
     puedeCrearEvento: Boolean,
     onCrearEvento: () -> Unit,
@@ -48,7 +49,7 @@ fun HomeScreen(
             .padding(16.dp)
     ) {
         Text(
-            text = "Eventos",
+            text = titulo,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground

@@ -37,6 +37,7 @@ import java.time.Instant
 @Composable
 fun DetalleScreen(
     evento: EventoEntity,
+    puedeTomarAsistencia: Boolean,
     onVolver: () -> Unit,
     onTomarAsistencia: () -> Unit
 ) {
@@ -91,11 +92,13 @@ fun DetalleScreen(
 
         Spacer(Modifier.weight(1f))
 
-        Button(
-            onClick = onTomarAsistencia,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(28.dp)
-        ) { Text("Tomar asistencia", fontWeight = FontWeight.Bold) }
+        if (puedeTomarAsistencia) {
+            Button(
+                onClick = onTomarAsistencia,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(28.dp)
+            ) { Text("Tomar asistencia", fontWeight = FontWeight.Bold) }
+        }
     }
 }
 
@@ -116,6 +119,7 @@ fun DetalleScreenPreview() {
                 id = 1, titulo = "Taller: Excel", lugar = "Unidad Vecinal N°12",
                 fechaHoraMillis = System.currentTimeMillis(), cantInscritos = 18, maxCupos = 30
             ),
+            puedeTomarAsistencia = true,
             onVolver = {}, onTomarAsistencia = {}
         )
     }

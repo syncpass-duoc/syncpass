@@ -53,14 +53,16 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-
+import com.example.syncpass.ui.screens.qr.MiQrScreen
+import com.example.syncpass.ui.screens.qr.PREFIJO_QR
 class MainActivity : ComponentActivity() {
     private val db by lazy {
         Room.databaseBuilder(applicationContext, SyncPassBdd::class.java, "syncpass.db")
             .addMigrations(
                 SyncPassBdd.MIGRATION_1_2,
                 SyncPassBdd.MIGRATION_2_3,
-                SyncPassBdd.MIGRATION_3_4
+                SyncPassBdd.MIGRATION_3_4,
+                SyncPassBdd.MIGRATION_4_5
             )
             .build()
     }
@@ -93,6 +95,7 @@ class MainActivity : ComponentActivity() {
             var cargandoEventos by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
             val asistenciasFlow = remember { db.asistenciaDao().observarAsistencias() }
+            var nombreActual by remember { mutableStateOf("") }
             val asistencias by asistenciasFlow.collectAsState(initial = emptyList())
 
             suspend fun actualizarEventos() {
@@ -124,6 +127,17 @@ class MainActivity : ComponentActivity() {
                 var ultimoRegistro by remember { mutableStateOf<AsistenciaEntity?>(null) }
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val rutaActual = backStackEntry?.destination?.route
+                val cerrarSesion: () -> Unit = {
+                    tipoActual = null
+                    usuarioActualId = null
+                    nombreActual = ""
+                    eventoActualId = 0
+                    ultimoRegistro = null
+                    eventos = emptyList()
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                }
 
                 LaunchedEffect(usuarioActualId) {
                     if (usuarioActualId != null) actualizarEventos()
@@ -169,6 +183,7 @@ class MainActivity : ComponentActivity() {
                                         if (autenticado && usuario != null) {
                                             tipoActual = usuario.rol
                                             usuarioActualId = usuario.id
+                                            nombreActual = usuario.nombreUsuario
                                         }
                                         autenticado
                                     },
@@ -210,7 +225,8 @@ class MainActivity : ComponentActivity() {
                                         onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
                                         cargandoEventos = cargandoEventos,
                                         errorEventos = errorEventos,
-                                        onReintentar = { scope.launch { actualizarEventos() } }
+                                        onReintentar = { scope.launch { actualizarEventos() } },
+                                        onCerrarSesion = cerrarSesion
                                     )
                                 }
                             }
@@ -224,7 +240,8 @@ class MainActivity : ComponentActivity() {
                                         onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
                                         cargandoEventos = cargandoEventos,
                                         errorEventos = errorEventos,
-                                        onReintentar = { scope.launch { actualizarEventos() } }
+                                        onReintentar = { scope.launch { actualizarEventos() } },
+                                        onCerrarSesion = cerrarSesion
                                     )
                                 }
                             }
@@ -238,7 +255,9 @@ class MainActivity : ComponentActivity() {
                                         onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
                                         cargandoEventos = cargandoEventos,
                                         errorEventos = errorEventos,
-                                        onReintentar = { scope.launch { actualizarEventos() } }
+                                        onReintentar = { scope.launch { actualizarEventos() } },
+                                        onVerMiQr = { navController.navigate(Routes.MI_QR) },
+                                        onCerrarSesion = cerrarSesion
                                     )
                                 }
                             }
@@ -263,7 +282,7 @@ class MainActivity : ComponentActivity() {
                             composable(Routes.CREAR_EVENTO) {
                                 if (tipoActual == TipoParticipante.DOCENTE) {
                                     FormEventoScreen(
-                                        onGuardar = { titulo, lugar, fechaHoraMillis, maxCupos ->
+                                        onGuardar = { titulo, lugar, fechaHoraMillis, maxCupos, latitud, longitud ->
                                             val usuarioId = usuarioActualId
                                                 ?: throw IllegalStateException("Inicia sesión nuevamente")
                                             val respuesta = actividadesApi.crearEvento(
@@ -272,28 +291,11 @@ class MainActivity : ComponentActivity() {
                                                     titulo = titulo,
                                                     lugar = lugar,
                                                     fechaHoraMillis = fechaHoraMillis,
-                                                    maxCupos = maxCupos
+                                                    maxCupos = maxCupos,
+                                                    latitud = latitud,
+                                                    longitud = longitud
                                                 )
                                             )
-                                            if (!respuesta.isSuccessful) {
-                                                val mensaje = when (respuesta.code()) {
-                                                    400 -> "Revisa los datos del evento"
-                                                    403 -> "El usuario no tiene permiso para crear eventos"
-                                                    else -> "No se pudo crear el evento: HTTP ${respuesta.code()}"
-                                                }
-                                                throw IllegalStateException(mensaje)
-                                            }
-                                            val creado = respuesta.body()?.toEntity()
-                                                ?: throw IllegalStateException("Respuesta vacía al crear el evento")
-                                            eventos = (eventos + creado)
-                                                .distinctBy { it.id }
-                                                .sortedBy { it.fechaHoraMillis }
-                                            Toast.makeText(
-                                                this@MainActivity,
-                                                "Evento creado",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                            navController.popBackStack()
                                         },
                                         onVolver = { navController.popBackStack() }
                                     )
@@ -318,15 +320,10 @@ class MainActivity : ComponentActivity() {
                                 } else {
                                     EscanerScreen(
                                         onQrLeido = { codigo ->
-                                            lifecycleScope.launch {
-                                                val registro = AsistenciaEntity(
-                                                    eventoId = eventoActualId,
-                                                    codigoQr = codigo,
-                                                    timestampMillis = System.currentTimeMillis()
-                                                )
-                                                db.asistenciaDao().insertar(registro)
-                                                ultimoRegistro = registro
-                                                navController.navigate(Routes.QR_ESCANEADO)
+                                            if (!codigo.startsWith(PREFIJO_QR)) {
+                                                Toast.makeText(this@MainActivity, "QR no válido para SyncPass", Toast.LENGTH_SHORT).show()
+                                                navController.navigate(Routes.ESCANER) { popUpTo(Routes.ESCANER) { inclusive = true } }
+                                            } else lifecycleScope.launch {
                                             }
                                         }
                                     )
@@ -362,6 +359,12 @@ class MainActivity : ComponentActivity() {
                                             ).show()
                                         }
                                     )
+                                }
+                            }
+                            composable(Routes.MI_QR) {
+                                val id = usuarioActualId
+                                if (tipoActual == TipoParticipante.ASISTENTE && id != null) {
+                                    MiQrScreen(id, nombreActual) { navController.popBackStack() }
                                 }
                             }
                         }

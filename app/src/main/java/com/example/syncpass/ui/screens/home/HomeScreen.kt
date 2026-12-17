@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.Alignment
 import com.example.syncpass.data.local.entity.EventoEntity
 import com.example.syncpass.ui.components.EventoCard
 import java.time.Instant
@@ -36,7 +37,9 @@ fun HomeScreen(
     onEventoClick: (Int) -> Unit,
     cargandoEventos: Boolean,
     errorEventos: String?,
-    onReintentar: () -> Unit
+    onReintentar: () -> Unit,
+    onVerMiQr: (() -> Unit)? = null,
+    onCerrarSesion: (() -> Unit)? = null
 ) {
     val zona = ZoneId.systemDefault()
     val hoy = LocalDate.now(zona)
@@ -48,6 +51,11 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
+        if (onCerrarSesion != null) {
+            TextButton(onClick = onCerrarSesion, modifier = Modifier.align(Alignment.End)) {
+                Text("Cerrar sesión")
+            }
+        }
         Text(
             text = titulo,
             fontSize = 28.sp,
@@ -65,6 +73,17 @@ fun HomeScreen(
                 shape = RoundedCornerShape(24.dp)
             ) {
                 Text("Crear evento", fontWeight = FontWeight.Bold)
+            }
+        }
+
+        if (onVerMiQr != null) {
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onVerMiQr,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(24.dp)
+            ) {
+                Text("Mi código QR", fontWeight = FontWeight.Bold)
             }
         }
 

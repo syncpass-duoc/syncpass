@@ -13,7 +13,7 @@ import com.example.syncpass.data.local.entity.UsuarioEntity
 
 @Database(
     entities = [EventoEntity::class, UsuarioEntity::class, AsistenciaEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class SyncPassBdd : RoomDatabase() {
@@ -50,6 +50,12 @@ abstract class SyncPassBdd : RoomDatabase() {
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DELETE FROM eventos")
+            }
+        }
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE eventos ADD COLUMN latitud REAL")
+                db.execSQL("ALTER TABLE eventos ADD COLUMN longitud REAL")
             }
         }
     }

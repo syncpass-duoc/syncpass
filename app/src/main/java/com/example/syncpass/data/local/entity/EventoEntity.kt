@@ -10,5 +10,7 @@ data class EventoEntity(
     val lugar: String,
     val fechaHoraMillis: Long,
     val cantInscritos: Int,
-    val maxCupos: Int
+    val maxCupos: Int,
+    val latitud: Double? = null,
+    val longitud: Double? = null
 )

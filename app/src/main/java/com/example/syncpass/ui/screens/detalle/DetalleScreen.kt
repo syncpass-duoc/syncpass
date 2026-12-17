@@ -51,8 +51,10 @@ fun DetalleScreen(
     val fecha = fechaHora.format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm"))
 
     val progreso = if (evento.maxCupos > 0) {
-        evento.cantInscritos.toFloat() / evento.maxCupos
-    } else 0f
+        (evento.cantInscritos.toFloat() / evento.maxCupos).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
     Column(
         modifier = Modifier
@@ -84,10 +86,20 @@ fun DetalleScreen(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Inscritos", fontWeight = FontWeight.Bold)
-                    Text("${evento.cantInscritos} de ${evento.maxCupos}", fontWeight = FontWeight.Bold)
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "Inscritos", fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "${evento.cantInscritos} de ${evento.maxCupos}", fontWeight = FontWeight.Bold
+                    )
                 }
                 LinearProgressIndicator(
                     progress = { progreso },

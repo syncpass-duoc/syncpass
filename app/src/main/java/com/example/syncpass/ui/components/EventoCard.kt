@@ -26,6 +26,8 @@ fun EventoCard(
     esHoy: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val cuposDisponibles = (maxCupos - cantInscritos).coerceAtLeast(0)
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -58,7 +60,11 @@ fun EventoCard(
             Spacer(Modifier.height(4.dp))
 
             Text(
-                text = "$cantInscritos de $maxCupos cupos",
+                text = when (cuposDisponibles) {
+                    0 -> "No hay cupos disponibles"
+                    1 -> "1 cupo disponible"
+                    else -> "$cuposDisponibles cupos disponibles"
+                },
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.syncpass.R
 import com.example.syncpass.domain.model.TipoParticipante
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -127,6 +128,10 @@ fun RegistroScreen(
                                 onRegistroSuccess()
                             } catch (e: CancellationException) {
                                 throw e
+                            } catch (e: IOException) {
+                                error = "No se pudo conectar con el servidor de registro. Comprueba que esté iniciado y que la conexión USB esté configurada."
+                            } catch (e: IllegalStateException) {
+                                error = e.message ?: "No se pudo crear la cuenta"
                             } catch (e: Exception) {
                                 error = "No se pudo crear la cuenta"
                             } finally {

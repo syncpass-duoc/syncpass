@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
 
-const val PREFIJO_QR = "syncpass:usuario:"
+const val PREFIJO_QR = "syncpass:evento:"
 
 @Composable
 fun MiQrScreen(

@@ -18,7 +18,7 @@ object Routes {
 
     const val MI_QR = "mi_qr/{eventoId}"
     fun detalle(id: Int) = "detalle/$id"
-    fun miQr(eventoId: Int) = "mi_qr/{eventoId}"
+    fun miQr(eventoId: Int) = "mi_qr/$eventoId"
 
     fun inicioPara(rol: TipoParticipante): String = when (rol) {
         TipoParticipante.DOCENTE -> HOME

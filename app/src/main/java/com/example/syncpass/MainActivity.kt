@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             var eventos by remember { mutableStateOf<List<EventoEntity>>(emptyList()) }
+            var registrosSimulados by remember { mutableStateOf(setOf<Pair<Int, Long>>()) }
             var errorEventos by remember { mutableStateOf<String?>(null) }
             var cargandoEventos by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
@@ -111,6 +112,7 @@ class MainActivity : ComponentActivity() {
                         ?: throw IllegalStateException("Respuesta vacía"))
                         .map { it.toEntity() }
                         .sortedBy { it.fechaHoraMillis }
+                    registrosSimulados = emptySet()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -136,6 +138,7 @@ class MainActivity : ComponentActivity() {
                     eventoActualId = 0
                     ultimoRegistro = null
                     eventos = emptyList()
+                    registrosSimulados = emptySet()
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(navController.graph.id) { inclusive = true }
                     }
@@ -208,7 +211,13 @@ class MainActivity : ComponentActivity() {
                                             )
                                         )
                                         if (!respuesta.isSuccessful) {
-                                            throw IllegalStateException("No se pudo registrar: ${respuesta.code()}")
+                                            val mensaje = when (respuesta.code()) {
+                                                400 -> "Revisa el usuario, la contraseña y el tipo de participante."
+                                                409 -> "El nombre de usuario ya existe. Elige otro."
+                                                in 500..599 -> "El servidor no pudo crear la cuenta. Revisa la terminal de registro-service."
+                                                else -> "No se pudo crear la cuenta (HTTP ${respuesta.code()})."
+                                            }
+                                            throw IllegalStateException(mensaje)
                                         }
                                     },
                                     onRegistroSuccess = {
@@ -305,6 +314,27 @@ class MainActivity : ComponentActivity() {
                                                     longitud = longitud
                                                 )
                                             )
+                                            if (!respuesta.isSuccessful) {
+                                                val mensaje = when (respuesta.code()) {
+                                                    400 -> "Revisa los datos del evento."
+                                                    403 -> "No tienes permiso para crear este evento."
+                                                    else -> "No se pudo crear el evento (HTTP ${respuesta.code()})."
+                                                }
+                                                throw IllegalStateException(mensaje)
+                                            }
+
+                                            respuesta.body()?.toEntity()?.let { creado ->
+                                                eventos = (eventos.filterNot { it.id == creado.id } + creado)
+                                                    .sortedBy { it.fechaHoraMillis }
+                                            }
+                                            errorEventos = null
+                                            Toast.makeText(
+                                                this@MainActivity,
+                                                "Evento creado correctamente",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            navController.popBackStack()
+                                            scope.launch { actualizarEventos() }
                                         },
                                         onVolver = { navController.popBackStack() }
                                     )
@@ -329,10 +359,46 @@ class MainActivity : ComponentActivity() {
                                 } else {
                                     EscanerScreen(
                                         onQrLeido = { codigo ->
-                                            if (!codigo.startsWith(PREFIJO_QR)) {
-                                                Toast.makeText(this@MainActivity, "QR no válido para SyncPass", Toast.LENGTH_SHORT).show()
-                                                navController.navigate(Routes.ESCANER) { popUpTo(Routes.ESCANER) { inclusive = true } }
-                                            } else lifecycleScope.launch {
+                                            val coincidencia = Regex(
+                                                """${Regex.escape(PREFIJO_QR)}([1-9]\d*):usuario:([1-9]\d*)"""
+                                            ).matchEntire(codigo)
+                                            val eventoQr = coincidencia?.groupValues?.get(1)?.toIntOrNull()
+                                            val usuarioQr = coincidencia?.groupValues?.get(2)?.toLongOrNull()
+                                            val idEvento = eventoActualId
+                                            val evento = eventos.find { it.id == idEvento }
+
+                                            val mensaje = when {
+                                                eventoQr == null || usuarioQr == null -> "QR no válido"
+                                                eventoQr != idEvento -> "Este QR pertenece a otro evento"
+                                                evento == null -> "No se encontró el evento"
+                                                else -> {
+                                                    val registro = idEvento to usuarioQr
+                                                    when {
+                                                        registro in registrosSimulados -> "Este usuario ya fue registrado"
+                                                        evento.cantInscritos >= evento.maxCupos -> "No quedan cupos disponibles"
+                                                        else -> {
+                                                            eventos = eventos.map { item ->
+                                                                if (item.id == idEvento) {
+                                                                    item.copy(cantInscritos = item.cantInscritos + 1)
+                                                                } else {
+                                                                    item
+                                                                }
+                                                            }
+                                                            registrosSimulados = registrosSimulados + registro
+                                                            "Asistencia registrada en la simulación"
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Toast.makeText(
+                                                this@MainActivity,
+                                                mensaje,
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            navController.navigate(Routes.detalle(idEvento)) {
+                                                popUpTo(Routes.ESCANER) { inclusive = true }
+                                                launchSingleTop = true
                                             }
                                         }
                                     )

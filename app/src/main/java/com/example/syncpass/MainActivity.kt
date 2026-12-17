@@ -127,6 +127,17 @@ class MainActivity : ComponentActivity() {
                 var ultimoRegistro by remember { mutableStateOf<AsistenciaEntity?>(null) }
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val rutaActual = backStackEntry?.destination?.route
+                val cerrarSesion: () -> Unit = {
+                    tipoActual = null
+                    usuarioActualId = null
+                    nombreActual = ""
+                    eventoActualId = 0
+                    ultimoRegistro = null
+                    eventos = emptyList()
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                }
 
                 LaunchedEffect(usuarioActualId) {
                     if (usuarioActualId != null) actualizarEventos()
@@ -214,7 +225,8 @@ class MainActivity : ComponentActivity() {
                                         onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
                                         cargandoEventos = cargandoEventos,
                                         errorEventos = errorEventos,
-                                        onReintentar = { scope.launch { actualizarEventos() } }
+                                        onReintentar = { scope.launch { actualizarEventos() } },
+                                        onCerrarSesion = cerrarSesion
                                     )
                                 }
                             }
@@ -228,7 +240,8 @@ class MainActivity : ComponentActivity() {
                                         onEventoClick = { id -> navController.navigate(Routes.detalle(id)) },
                                         cargandoEventos = cargandoEventos,
                                         errorEventos = errorEventos,
-                                        onReintentar = { scope.launch { actualizarEventos() } }
+                                        onReintentar = { scope.launch { actualizarEventos() } },
+                                        onCerrarSesion = cerrarSesion
                                     )
                                 }
                             }
@@ -243,7 +256,8 @@ class MainActivity : ComponentActivity() {
                                         cargandoEventos = cargandoEventos,
                                         errorEventos = errorEventos,
                                         onReintentar = { scope.launch { actualizarEventos() } },
-                                        onVerMiQr = { navController.navigate(Routes.MI_QR) }
+                                        onVerMiQr = { navController.navigate(Routes.MI_QR) },
+                                        onCerrarSesion = cerrarSesion
                                     )
                                 }
                             }

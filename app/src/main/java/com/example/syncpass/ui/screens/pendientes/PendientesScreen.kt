@@ -24,13 +24,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.syncpass.data.local.entity.AsistenciaEntity
-import com.example.syncpass.ui.components.ChipEstado
-import com.example.syncpass.ui.theme.AmarilloAmbar
 import com.example.syncpass.ui.theme.SyncpassTheme
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-
+import com.example.syncpass.ui.components.ChipEstado
 @Composable
 fun PendientesScreen(
     asistencias: List<AsistenciaEntity>,
@@ -54,9 +52,9 @@ fun PendientesScreen(
         )
 
         if (pendientes > 0) {
-            ChipEstado("$pendientes por enviar", AmarilloAmbar)
+            ChipEstado("$pendientes por enviar", MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
         } else {
-            ChipEstado("Todo enviado", MaterialTheme.colorScheme.secondaryContainer)
+            ChipEstado("Pendiente", MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
         }
 
         if (asistencias.isEmpty()) {
@@ -95,9 +93,9 @@ fun PendientesScreen(
                             )
                         }
                         if (asistencia.sincronizado) {
-                            ChipEstado("Enviado", MaterialTheme.colorScheme.secondaryContainer)
+                            ChipEstado("$pendientes por enviar", MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
                         } else {
-                            ChipEstado("Pendiente", AmarilloAmbar)
+                            ChipEstado("Pendiente", MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
                         }
                     }
                 }

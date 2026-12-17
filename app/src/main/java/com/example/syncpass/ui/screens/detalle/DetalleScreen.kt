@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -31,12 +30,16 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 import com.example.syncpass.data.local.entity.EventoEntity
-import com.example.syncpass.ui.theme.SyncpassTheme
 import java.time.Instant
 
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.Font
-import com.example.syncpass.ui.components.MapaLeaflet
+import com.example.syncpass.ui.components.MapaOsm
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.syncpass.ui.components.MapaEventoView
 
 @Composable
 fun DetalleScreen(
@@ -55,7 +58,8 @@ fun DetalleScreen(
     } else {
         0f
     }
-
+    var estaCerca by remember { mutableStateOf(false) }
+    var distancia by remember { mutableStateOf<Float?>(null) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -109,10 +113,22 @@ fun DetalleScreen(
         }
 
         if (evento.latitud != null && evento.longitud != null) {
-            MapaLeaflet(
-                modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(16.dp)),
-                latitud = evento.latitud,
-                longitud = evento.longitud
+            MapaEventoView(
+                tituloEvento = evento.titulo,
+                latitudEvento = evento.latitud,
+                longitudEvento = evento.longitud,
+                onUbicacionEvaluada = { cerca, metros ->
+                    estaCerca = cerca
+                    distancia = metros
+                }
+            )
+            val d = distancia
+            Text(
+                when {
+                    d == null -> "Obteniendo tu ubicación..."
+                    estaCerca -> "Estás en la zona del evento"
+                    else -> "Estás a ${d.toInt()} m del evento (máximo 150 m)"
+                }
             )
         }
 
@@ -121,7 +137,8 @@ fun DetalleScreen(
         if (puedeAsistir) {
             Button(
                 onClick = onAsistir,
-                modifier = Modifier.fillMaxWidth().height((56.dp)),
+                enabled = estaCerca || evento.latitud == null,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(28.dp)
             ) {
                 Text("Asistir al evento", fontWeight = FontWeight.Bold)

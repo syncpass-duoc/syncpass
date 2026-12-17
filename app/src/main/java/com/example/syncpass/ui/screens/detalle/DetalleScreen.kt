@@ -35,14 +35,17 @@ import com.example.syncpass.ui.theme.SyncpassTheme
 import java.time.Instant
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.Font
 import com.example.syncpass.ui.components.MapaLeaflet
 
 @Composable
 fun DetalleScreen(
     evento: EventoEntity,
     puedeTomarAsistencia: Boolean,
+    puedeAsistir: Boolean,
     onVolver: () -> Unit,
-    onTomarAsistencia: () -> Unit
+    onTomarAsistencia: () -> Unit,
+    onAsistir: () -> Unit
 ) {
     val fechaHora = Instant.ofEpochMilli(evento.fechaHoraMillis).atZone(ZoneId.systemDefault())
     val fecha = fechaHora.format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm"))
@@ -103,12 +106,25 @@ fun DetalleScreen(
 
         Spacer(Modifier.weight(1f))
 
+        if (puedeAsistir) {
+            Button(
+                onClick = onAsistir,
+                modifier = Modifier.fillMaxWidth().height((56.dp)),
+                shape = RoundedCornerShape(28.dp)
+            ) {
+                Text("Asistir al evento", fontWeight = FontWeight.Bold)
+
+            }
+        }
+
         if (puedeTomarAsistencia) {
             Button(
                 onClick = onTomarAsistencia,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(28.dp)
-            ) { Text("Tomar asistencia", fontWeight = FontWeight.Bold) }
+            ) {
+                Text("Tomar asistencia", fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -118,20 +134,5 @@ private fun DatoEvento(titulo: String, valor: String) {
     Column {
         Text(titulo, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(valor, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun DetalleScreenPreview() {
-    SyncpassTheme {
-        DetalleScreen(
-            evento = EventoEntity(
-                id = 1, titulo = "Taller: Excel", lugar = "Unidad Vecinal N°12",
-                fechaHoraMillis = System.currentTimeMillis(), cantInscritos = 18, maxCupos = 30
-            ),
-            puedeTomarAsistencia = true,
-            onVolver = {}, onTomarAsistencia = {}
-        )
     }
 }

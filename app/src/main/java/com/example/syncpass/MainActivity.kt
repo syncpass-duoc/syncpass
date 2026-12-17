@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavType
@@ -127,6 +128,7 @@ class MainActivity : ComponentActivity() {
                 var ultimoRegistro by remember { mutableStateOf<AsistenciaEntity?>(null) }
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val rutaActual = backStackEntry?.destination?.route
+
                 val cerrarSesion: () -> Unit = {
                     tipoActual = null
                     usuarioActualId = null
@@ -256,7 +258,6 @@ class MainActivity : ComponentActivity() {
                                         cargandoEventos = cargandoEventos,
                                         errorEventos = errorEventos,
                                         onReintentar = { scope.launch { actualizarEventos() } },
-                                        onVerMiQr = { navController.navigate(Routes.MI_QR) },
                                         onCerrarSesion = cerrarSesion
                                     )
                                 }
@@ -270,8 +271,16 @@ class MainActivity : ComponentActivity() {
                                 if (evento != null) {
                                     DetalleScreen(
                                         evento = evento,
-                                        puedeTomarAsistencia = tipoActual == TipoParticipante.ESTUDIANTE,
-                                        onVolver = { navController.popBackStack() },
+                                        puedeTomarAsistencia =
+                                            tipoActual == TipoParticipante.ESTUDIANTE,
+                                        puedeAsistir =
+                                            tipoActual == TipoParticipante.ASISTENTE,
+                                        onVolver = {
+                                            navController.popBackStack()
+                                        },
+                                        onAsistir = {
+                                            navController.navigate(Routes.miQr(evento.id))
+                                        },
                                         onTomarAsistencia = {
                                             eventoActualId = evento.id
                                             navController.navigate(Routes.ESCANER)
@@ -361,10 +370,35 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             }
-                            composable(Routes.MI_QR) {
-                                val id = usuarioActualId
-                                if (tipoActual == TipoParticipante.ASISTENTE && id != null) {
-                                    MiQrScreen(id, nombreActual) { navController.popBackStack() }
+                            composable (
+                                route = Routes.MI_QR,
+                                arguments = listOf(
+                                    navArgument("eventoId") {
+                                        type = NavType.IntType
+                                    }
+                                )
+                            ) { entrada ->
+                                val eventoId = entrada.arguments?.getInt("eventoId")
+                                val usuarioId = usuarioActualId
+                                val evento = eventos.find { it.id == eventoId}
+
+                                if (
+                                    tipoActual == TipoParticipante.ASISTENTE &&
+                                    usuarioId != null &&
+                                    evento != null
+                                ) {
+                                    MiQrScreen(
+                                        usuarioId = usuarioId,
+                                        nombre = nombreActual,
+                                        eventoId = evento.id,
+                                        tituloEvento = evento.titulo,
+                                        onVolver = { navController.popBackStack() }
+                                    )
+                                } else {
+                                    Text(
+                                        text = "No se pudo abrir el QR del evento.",
+                                        modifier = Modifier.padding(16.dp)
+                                    )
                                 }
                             }
                         }

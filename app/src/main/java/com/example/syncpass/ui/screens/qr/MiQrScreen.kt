@@ -21,25 +21,71 @@ import com.journeyapps.barcodescanner.BarcodeEncoder
 const val PREFIJO_QR = "syncpass:usuario:"
 
 @Composable
-fun MiQrScreen(usuarioId: Long, nombre: String, onVolver: () -> Unit) {
-    val contenido = PREFIJO_QR + usuarioId
+fun MiQrScreen(
+    usuarioId: Long,
+    nombre: String,
+    eventoId: Int,
+    tituloEvento: String,
+    onVolver: () -> Unit
+) {
+    val contenido = "${PREFIJO_QR}${eventoId}:usuario:$usuarioId"
+
     val qr = remember(contenido) {
-        BarcodeEncoder().encodeBitmap(contenido, BarcodeFormat.QR_CODE, 800, 800).asImageBitmap()
+        BarcodeEncoder()
+            .encodeBitmap(
+                contenido,
+                BarcodeFormat.QR_CODE,
+                800,
+                800
+            )
+            .asImageBitmap()
     }
+
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onVolver, modifier = Modifier.align(Alignment.Start)) { Text("← Volver") }
-        Text("Mi código QR", fontSize = 28.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground)
-        Text(nombre, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(
+            onClick = onVolver,
+            modifier = Modifier.align(Alignment.Start)
+        ) {
+            Text("← Volver")
+        }
+
+        Text(
+            text = "QR de asistencia",
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Text(
+            text = tituloEvento,
+            fontSize = 20.sp,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Text(
+            text = nombre,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
         Image(
             bitmap = qr,
-            contentDescription = "Código QR de $nombre",
-            modifier = Modifier.size(300.dp).background(Color.White).padding(12.dp)
+            contentDescription = "QR de $nombre para $tituloEvento",
+            modifier = Modifier
+                .size(300.dp)
+                .background(Color.White)
+                .padding(12.dp)
         )
-        Text("Muéstralo a quien toma la asistencia.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        Text(
+            text = "Muéstralo a quien toma la asistencia.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

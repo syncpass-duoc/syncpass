@@ -34,6 +34,9 @@ import com.example.syncpass.data.local.entity.EventoEntity
 import com.example.syncpass.ui.theme.SyncpassTheme
 import java.time.Instant
 
+import androidx.compose.ui.draw.clip
+import com.example.syncpass.ui.components.MapaLeaflet
+
 @Composable
 fun DetalleScreen(
     evento: EventoEntity,
@@ -88,6 +91,14 @@ fun DetalleScreen(
                     modifier = Modifier.fillMaxWidth().height(12.dp)
                 )
             }
+        }
+
+        if (evento.latitud != null && evento.longitud != null) {
+            MapaLeaflet(
+                modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(16.dp)),
+                latitud = evento.latitud,
+                longitud = evento.longitud
+            )
         }
 
         Spacer(Modifier.weight(1f))

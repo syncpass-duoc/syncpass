@@ -36,7 +36,8 @@ fun HomeScreen(
     onEventoClick: (Int) -> Unit,
     cargandoEventos: Boolean,
     errorEventos: String?,
-    onReintentar: () -> Unit
+    onReintentar: () -> Unit,
+    onVerMiQr: (() -> Unit)? = null
 ) {
     val zona = ZoneId.systemDefault()
     val hoy = LocalDate.now(zona)
@@ -65,6 +66,17 @@ fun HomeScreen(
                 shape = RoundedCornerShape(24.dp)
             ) {
                 Text("Crear evento", fontWeight = FontWeight.Bold)
+            }
+        }
+
+        if (onVerMiQr != null) {
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onVerMiQr,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(24.dp)
+            ) {
+                Text("Mi código QR", fontWeight = FontWeight.Bold)
             }
         }
 

@@ -19,7 +19,9 @@ data class EventoRequest(
     val titulo: String,
     val lugar: String,
     val fechaHoraMillis: Long,
-    val maxCupos: Int
+    val maxCupos: Int,
+    val latitud: Double? = null,
+    val longitud: Double? = null
 )
 
 data class EventoResponse(
@@ -28,7 +30,9 @@ data class EventoResponse(
     val lugar: String,
     val fechaHoraMillis: Long,
     val cantInscritos: Int,
-    val maxCupos: Int
+    val maxCupos: Int,
+    val latitud: Double? = null,
+    val longitud: Double? = null
 ) {
     fun toEntity() = EventoEntity(
         id = Math.toIntExact(id),
@@ -36,6 +40,8 @@ data class EventoResponse(
         lugar = lugar,
         fechaHoraMillis = fechaHoraMillis,
         cantInscritos = cantInscritos,
-        maxCupos = maxCupos
+        maxCupos = maxCupos,
+        latitud = latitud,
+        longitud = longitud
     )
 }

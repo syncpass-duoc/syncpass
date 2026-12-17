@@ -16,6 +16,7 @@ object Routes {
     const val DETALLE = "detalle/{id}"
     const val QR_ESCANEADO = "qr_escaneado"
 
+    const val MI_QR = "mi_qr"
     fun detalle(id: Int) = "detalle/$id"
 
     fun inicioPara(rol: TipoParticipante): String = when (rol) {

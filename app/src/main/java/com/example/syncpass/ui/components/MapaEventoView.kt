@@ -54,7 +54,7 @@ fun MapaEventoView(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     remember {
-        Configuration.getInstance().userAgentValue = context.packageName
+        Configuration.getInstance().userAgentValue = "SyncPassDuoc/1.0 (elrandom989@gmail.com)"
         true
     }
 

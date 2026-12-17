@@ -29,7 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.syncpass.ui.components.CampoTexto
-import com.example.syncpass.ui.components.MapaLeaflet
+import com.example.syncpass.ui.components.MapaOsm
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -92,7 +92,7 @@ fun FormEventoScreen(
                 "Ubicación (toca el mapa para marcar el lugar)",
                 color = MaterialTheme.colorScheme.onBackground
             )
-            MapaLeaflet(
+            MapaOsm(
                 modifier = Modifier.fillMaxWidth().height(260.dp),
                 editable = true,
                 onElegir = { a, b -> lat = a; lng = b }
@@ -117,6 +117,7 @@ fun FormEventoScreen(
 
                 when {
                     titulo.isBlank() || lugar.isBlank() -> error = "Completa título y lugar"
+                    lat == null || lng == null -> error = "Toca el mapa para marcar la ubicación del evento"
                     fechaHoraMillis == null -> error = "Fecha u hora inválida. Ejemplo: 15/12/2026 y 18:30"
                     cuposNumero == null || cuposNumero <= 0 -> error = "Los cupos deben ser un número mayor a 0"
                     guardando -> Unit

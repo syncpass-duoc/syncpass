@@ -54,7 +54,7 @@ fun PendientesScreen(
         if (pendientes > 0) {
             ChipEstado("$pendientes por enviar", MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
         } else {
-            ChipEstado("Pendiente", MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
+            ChipEstado("Todo enviado", MaterialTheme.colorScheme.secondaryContainer)
         }
 
         if (asistencias.isEmpty()) {
@@ -93,7 +93,7 @@ fun PendientesScreen(
                             )
                         }
                         if (asistencia.sincronizado) {
-                            ChipEstado("$pendientes por enviar", MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
+                            ChipEstado("Enviado", MaterialTheme.colorScheme.secondaryContainer)
                         } else {
                             ChipEstado("Pendiente", MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
                         }
